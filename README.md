@@ -39,6 +39,8 @@ Uma fila compatível com o Amazon SQS, **um produtor** que publica pedidos de gu
 
 No Windows, usar Git Bash ou WSL para os scripts `.sh`.
 
+**Sem instalar nada: GitHub Codespaces.** No repositório, botão **Code → Codespaces → Create codespace on main**. A configuração em `.devcontainer/` já traz Docker, AWS CLI e boto3. Depois é só rodar os comandos abaixo no terminal do Codespace (o painel do ElasticMQ abre pela aba **Ports**, porta 9325).
+
 ## Como rodar
 
 ### Atalho: tudo com um comando
