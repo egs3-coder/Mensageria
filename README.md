@@ -26,7 +26,8 @@ Uma fila compatível com o Amazon SQS, **um produtor** que publica pedidos de gu
 │   ├── criar_fila.sh          # cria a fila "guias" com VisibilityTimeout=15
 │   ├── criar_fila_com_dlq.sh  # opcional: "guias-com-dlq" + "guias-dlq" (maxReceiveCount=3)
 │   ├── estado_fila.sh         # mensagens visíveis / em voo
-│   └── ver_dlq.sh             # mostra o que caiu na DLQ
+│   ├── ver_dlq.sh             # mostra o que caiu na DLQ
+│   └── demo.sh                # roda tudo e grava as saídas em evidencias/
 └── evidencias/                # prints dos comandos e das saídas
 ```
 
