@@ -40,6 +40,17 @@ No Windows, usar Git Bash ou WSL para os scripts `.sh`.
 
 ## Como rodar
 
+### Atalho: tudo com um comando
+
+Com o Docker aberto, a partir da raiz do repositório:
+
+```bash
+pip install -r requirements.txt
+./scripts/demo.sh
+```
+
+O script sobe o ElasticMQ, cria as filas, roda os três cenários (um consumidor, dois consumidores e DLQ) e grava todas as saídas em `evidencias/` (~3 min). Os passos abaixo fazem o mesmo à mão, em terminais separados, que é o melhor jeito de gravar o vídeo.
+
 ### 1. Subir o ElasticMQ (terminal 1, deixar rodando)
 
 ```bash

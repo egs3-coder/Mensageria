@@ -1,5 +1,17 @@
 # Evidências
 
+## Saídas em texto (geradas por `./scripts/demo.sh`)
+
+| Arquivo | O que mostra |
+|---|---|
+| `00-elasticmq-no-ar.txt` | container do ElasticMQ rodando |
+| `01-filas-criadas.txt` | filas criadas, `VisibilityTimeout: 15` e `RedrivePolicy` |
+| `02-produtor.txt` / `02-um-consumidor.txt` | 21 mensagens enviadas; 20 guias e a inválida voltando a cada 15 s |
+| `03-consumidor-A.txt` / `03-consumidor-B.txt` / `03-dois-consumidores-resumo.txt` | divisão entre os dois PIDs |
+| `04-dlq.txt` | 3 falhas e a mensagem na `guias-dlq` |
+
+## Prints de tela
+
 Prints da execução com o ElasticMQ local. Nomes sugeridos:
 
 | Arquivo | O que mostra |
