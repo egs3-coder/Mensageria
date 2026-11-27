@@ -1,11 +1,7 @@
 {
   "name": "Mensageria (ElasticMQ + boto3)",
-  "image": "mcr.microsoft.com/devcontainers/python:3.12",
-  "features": {
-    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
-    "ghcr.io/devcontainers/features/aws-cli:1": {}
-  },
-  "postCreateCommand": "pip install -r requirements.txt && chmod +x scripts/*.sh",
+  "image": "mcr.microsoft.com/devcontainers/universal:2",
+  "postCreateCommand": "pip install --user -r requirements.txt awscli && chmod +x scripts/*.sh",
   "forwardPorts": [9324, 9325],
   "portsAttributes": {
     "9324": { "label": "ElasticMQ (API SQS)" },
