@@ -212,14 +212,17 @@ A mensagem inválida demonstrou esse comportamento: como causava um erro e nunca
 
 ---
 
-## Roteiro do vídeo (até 3 min)
+## O que o vídeo mostra
 
 Vídeo: https://youtu.be/3goLfIz65rg · comandos usados, na ordem: [PDF do passo a passo](docs/passo-a-passo-codespaces.pdf).
 
-1. **0:00–0:30** — terminal 1 com `docker run ... elasticmq-native` rodando; terminal 2 com `./scripts/criar_fila.sh` mostrando `VisibilityTimeout: 15`.
-2. **0:30–1:15** — dois terminais com `python consumidor.py` (mostrar os PIDs); rodar `python produtor.py`; mostrar as guias divididas entre os dois PIDs e fora de ordem.
-3. **1:15–2:15** — esperar e mostrar a mensagem inválida voltando a cada ~15 s, com `ApproximateReceiveCount` aumentando (de preferência alternando de consumidor).
-4. **2:15–3:00** — (opcional) DLQ: após 3 tentativas a mensagem some do consumidor e aparece em `./scripts/ver_dlq.sh`; encerrar com o painel http://localhost:9325.
+Gravação de tela no GitHub Codespaces, com quatro terminais lado a lado:
+
+1. **Fila no ar:** ElasticMQ rodando em Docker (`docker run ... softwaremill/elasticmq-native`) e a fila `guias` criada com `./scripts/criar_fila.sh`, mostrando `"VisibilityTimeout": "15"`.
+2. **Dois consumidores dividindo o trabalho:** dois terminais com `python consumidor.py` (PIDs diferentes) e `python produtor.py` publicando as 21 mensagens; as guias se dividem entre os dois PIDs, fora de ordem.
+3. **Reentrega após o visibility timeout:** a mensagem inválida falha, não é apagada e volta a cada ~15 s, às vezes no outro consumidor, com `ApproximateReceiveCount` aumentando.
+
+A DLQ (item opcional) não aparece no vídeo; a evidência dela está em [`evidencias/06-dlq.png`](evidencias/06-dlq.png) e [`evidencias/04-dlq.txt`](evidencias/04-dlq.txt).
 
 ---
 
@@ -231,7 +234,7 @@ Declaração conforme a PO-CESAR-021 (uso permitido com declaração).
 - **Finalidade:**
   - **Construção das ferramentas de código** para rodar a fila no ElasticMQ: produtor, consumidor, `config.py`, scripts de criação da fila e da DLQ (`scripts/`), o script `demo.sh` que gera as evidências e a configuração do GitHub Codespaces (`.devcontainer/`).
   - **Orientação sobre como fazer a tarefa:** passo a passo para executar no Codespaces, montar os terminais e gravar o vídeo, além de ajuda na organização do README, das evidências e do PDF com os comandos usados.
-  - As respostas às cinco perguntas foram escritas por mim; a IA ajudou apenas a organizar a formatação no README.
+  - **Respostas às cinco perguntas:** partiram de um rascunho gerado pela IA, que reescrevi com as minhas palavras e conferi com os resultados da minha execução (PIDs, divisão 13 × 7, reentrega da R-001) e com a documentação da AWS. A IA também ajudou a organizar a formatação no README.
 - **Como validei:** executei tudo no GitHub Codespaces com o ElasticMQ em Docker e conferi que as 20 guias foram geradas, que os dois consumidores dividiram as mensagens, que a mensagem inválida voltou a cada 15 s com `ApproximateReceiveCount` aumentando e que ela foi para a DLQ na 3ª tentativa. Comparei as respostas com a documentação da AWS (visibility timeout, filas padrão e DLQ). Os prints e as saídas estão em [`evidencias/`](evidencias/) e a execução está no [vídeo](https://youtu.be/3goLfIz65rg).
 
 ## Referências
