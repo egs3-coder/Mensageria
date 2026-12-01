@@ -13,7 +13,7 @@ Uma fila compatível com o Amazon SQS, **um produtor** que publica pedidos de gu
 
 | Entrega | Link |
 |---|---|
-| 🎥 Vídeo (até 3 min) | https://youtu.be/3goLfIz65rg |
+| 🎥 Vídeo (até 3 min) | https://youtu.be/Raix39cdDwc |
 | 📄 Passo a passo dos comandos usados no Codespaces (PDF) | [docs/passo-a-passo-codespaces.pdf](docs/passo-a-passo-codespaces.pdf) |
 | 🖼️ Evidências (prints e saídas) | [evidencias/](evidencias/) |
 
@@ -29,7 +29,7 @@ Uma fila compatível com o Amazon SQS, **um produtor** que publica pedidos de gu
 | DLQ após 3 tentativas (opcional) | ✅ Feito | `guias-dlq` com `maxReceiveCount=3` — [print](evidencias/06-dlq.png) |
 | README com como rodar, caminho escolhido e respostas | ✅ Feito | este arquivo |
 | Pasta `evidencias/` com prints e saídas | ✅ Feito | [evidencias/](evidencias/) |
-| Vídeo de até 3 minutos | ✅ Feito | [1min48s](https://youtu.be/3goLfIz65rg) |
+| Vídeo de até 3 minutos | ✅ Feito | [1min48s](https://youtu.be/Raix39cdDwc) |
 | Seção "Uso de IA" | ✅ Feito | [Uso de IA](#uso-de-ia) |
 
 ---
@@ -219,9 +219,9 @@ A mensagem inválida demonstrou esse comportamento: como causava um erro e nunca
 
 ## O que o vídeo mostra
 
-**Vídeo (1min48s, narrado):** https://youtu.be/3goLfIz65rg · comandos usados, na ordem: [PDF do passo a passo](docs/passo-a-passo-codespaces.pdf).
+**Vídeo (1min48s, narrado e com legendas explicativas):** https://youtu.be/Raix39cdDwc · comandos usados, na ordem: [PDF do passo a passo](docs/passo-a-passo-codespaces.pdf).
 
-Gravação de tela no GitHub Codespaces:
+Gravação de tela no GitHub Codespaces. As legendas, sincronizadas com o terminal, explicam cada trecho (confirmação, divisão do trabalho, reentrega, idempotência e DLQ):
 
 1. **Fila no ar:** saída do `./scripts/demo.sh` com a imagem `softwaremill/elasticmq-native` baixada, o contêiner `elasticmq` rodando nas portas 9324/9325 e a fila `guias` criada (`QueueUrl .../000000000000/guias`, `VisibilityTimeout: 15`).
 2. **Produtor:** as 21 mensagens enviadas (R-001 a R-020 e a inválida sem `requisicaoId`).
@@ -238,9 +238,9 @@ Declaração conforme a PO-CESAR-021 (uso permitido com declaração).
 - **Ferramenta:** Claude (Anthropic).
 - **Finalidade:**
   - **Construção das ferramentas de código** para rodar a fila no ElasticMQ: produtor, consumidor, `config.py`, scripts de criação da fila e da DLQ (`scripts/`), o script `demo.sh` que gera as evidências e a configuração do GitHub Codespaces (`.devcontainer/`).
-  - **Orientação sobre como fazer a tarefa:** passo a passo para executar no Codespaces, montar os terminais e gravar o vídeo, além de ajuda na organização do README, das evidências e do PDF com os comandos usados.
+  - **Orientação sobre como fazer a tarefa:** passo a passo para executar no Codespaces, montar os terminais e gravar o vídeo, além de ajuda na organização do README, das evidências e do PDF com os comandos usados, e na inserção das legendas explicativas no vídeo (o áudio e a gravação são meus).
   - **Respostas às cinco perguntas:** partiram de um rascunho gerado pela IA, que reescrevi com as minhas palavras e conferi com os resultados da minha execução (PIDs, divisão 13 × 7, reentrega da R-001) e com a documentação da AWS. A IA também ajudou a organizar a formatação no README.
-- **Como validei:** executei tudo no GitHub Codespaces com o ElasticMQ em Docker e conferi que as 20 guias foram geradas, que os dois consumidores dividiram as mensagens, que a mensagem inválida voltou a cada 15 s com `ApproximateReceiveCount` aumentando e que ela foi para a DLQ na 3ª tentativa. Comparei as respostas com a documentação da AWS (visibility timeout, filas padrão e DLQ). Os prints e as saídas estão em [`evidencias/`](evidencias/) e a execução está no [vídeo](https://youtu.be/3goLfIz65rg).
+- **Como validei:** executei tudo no GitHub Codespaces com o ElasticMQ em Docker e conferi que as 20 guias foram geradas, que os dois consumidores dividiram as mensagens, que a mensagem inválida voltou a cada 15 s com `ApproximateReceiveCount` aumentando e que ela foi para a DLQ na 3ª tentativa. Comparei as respostas com a documentação da AWS (visibility timeout, filas padrão e DLQ). Os prints e as saídas estão em [`evidencias/`](evidencias/) e a execução está no [vídeo](https://youtu.be/Raix39cdDwc).
 
 ## Referências
 
