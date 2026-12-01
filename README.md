@@ -160,39 +160,55 @@ Observações:
 
 ## Respostas
 
-**1. Por que o consumidor só apaga a mensagem depois de processar? O que aconteceria se apagasse antes?**
+### 1. Por que o consumidor só apaga a mensagem depois de processar? O que aconteceria se apagasse antes?
 
-A mensagem só deve ser apagada depois que o processamento terminar com sucesso. Esse apagamento informa à fila que o consumidor concluiu o trabalho. Se a mensagem fosse apagada assim que fosse recebida e ocorresse algum problema depois como uma exceção, uma falha no processo ou uma queda de energia ela desapareceria da fila sem que a guia fosse criada. Dessa forma, o pedido seria perdido. Ao apagar a mensagem apenas no final, qualquer erro faz com que ela permaneça na fila. Quando o visibility timeout termina, ela volta a ficar disponível para ser processada novamente. Foi isso que aconteceu com a mensagem inválida: como o delete_message não foi executado, ela continuou reaparecendo.
+A mensagem só deve ser apagada depois que o processamento terminar com sucesso. Esse apagamento informa à fila que o consumidor concluiu o trabalho.
 
-**2. Com dois consumidores, como as mensagens se dividiram? A ordem foi mantida? O que a documentação do SQS diz sobre ordem nas filas padrão?**
+Se a mensagem fosse apagada assim que fosse recebida e ocorresse algum problema depois (uma exceção, uma falha no processo ou uma queda de energia), ela desapareceria da fila sem que a guia fosse criada. Dessa forma, o pedido seria perdido.
 
-As mensagens foram distribuídas entre os consumidores, mas não de forma exatamente equilibrada: um recebeu 13 mensagens e o outro recebeu 7. Nenhuma guia foi gerada duas vezes. Essa diferença ocorre porque cada consumidor pode buscar um lote de até 10 mensagens por vez. Além disso, a fila padrão não garante que as mensagens sejam processadas na mesma ordem em que foram enviadas. Por exemplo, o processo com PID 4318 recebeu mensagens como R-002, R-004 e R-005, enquanto o PID 4319 recebeu R-003, R-006 e R-011. A mensagem R-001, apesar de ter sido enviada primeiro, só foi transformada em guia mais tarde. Segundo a documentação do SQS, as filas padrão oferecem uma ordenação do tipo best-effort. Isso significa que o serviço tenta manter a ordem, mas não fornece uma garantia absoluta. Quando a ordem é obrigatória, deve ser utilizada uma fila FIFO com MessageGroupId. Nesse caso, a ordem é garantida dentro de cada grupo, embora normalmente exista uma limitação maior de desempenho.
+Ao apagar a mensagem apenas no final, qualquer erro faz com que ela permaneça na fila. Quando o *visibility timeout* termina, ela volta a ficar disponível para ser processada novamente. Foi isso que aconteceu com a mensagem inválida: como o `delete_message` não foi executado, ela continuou reaparecendo.
 
-**3. A fila padrão garante entrega pelo menos uma vez, e a mesma mensagem pode chegar duas vezes. O que isso exige do consumidor? Como vocês o tornariam idempotente?**
+### 2. Com dois consumidores, como as mensagens se dividiram? A ordem foi mantida? O que a documentação do SQS diz sobre ordem nas filas padrão?
 
-O consumidor precisa ser idempotente. Isso significa que processar a mesma mensagem várias vezes deve produzir o mesmo resultado de processá-la apenas uma vez. Essa preocupação é importante porque, sem esse cuidado, uma mesma requisição poderia gerar duas guias iguais. Para evitar isso, o requisicaoId poderia ser utilizado como identificador único. Antes de criar uma nova guia, o sistema verificaria num banco de dados, DynamoDB ou Redis se já existe uma guia associada àquele identificador, por exemplo, G-<requisicaoId>. Se a guia já existir, o consumidor poderia considerar a mensagem concluída e simplesmente removê-la da fila. Uma solução ainda mais segura seria criar uma restrição de unicidade no banco de dados. Assim, mesmo que dois consumidores tentassem processar a mesma mensagem ao mesmo tempo, apenas um conseguiria inserir o registo correspondente.
+**Divisão:** as mensagens foram distribuídas entre os consumidores, mas não de forma exatamente equilibrada: um recebeu **13** mensagens e o outro recebeu **7**. Nenhuma guia foi gerada duas vezes. Essa diferença ocorre porque cada consumidor pode buscar um lote de até 10 mensagens por vez.
 
-**4. Expliquem o visibility timeout com o que viram na mensagem inválida. Para que serve uma DLQ?**
+**Ordem:** a fila padrão não garante que as mensagens sejam processadas na mesma ordem em que foram enviadas. Por exemplo, o processo com PID 4318 recebeu mensagens como R-002, R-004 e R-005, enquanto o PID 4319 recebeu R-003, R-006 e R-011. A mensagem R-001, apesar de ter sido enviada primeiro, só foi transformada em guia mais tarde.
 
-Quando um consumidor recebe uma mensagem, ela não é imediatamente removida da fila. Em vez disso, fica temporariamente invisível para os demais consumidores durante o período definido pelo visibility timeout. No teste, esse período era de 15 segundos. Se o processamento terminar corretamente, o consumidor apaga a mensagem. Caso contrário, quando os 15 segundos terminam, ela volta a ficar visível e pode ser recebida novamente. A mensagem inválida demonstrou esse comportamento: como causava um erro e nunca era apagada, reaparecia a cada 15 segundos. O valor de ApproximateReceiveCount aumentava a cada tentativa 1, 2, 3, 4, entre outros e a mensagem chegou a alternar entre os dois processos, como nos PIDs 4319 e 4318. Uma DLQ, ou fila de mensagens mortas, impede que uma mensagem problemática seja processada indefinidamente. Depois de atingir o número máximo de tentativas definido em maxReceiveCount, a mensagem é transferida para a DLQ. Assim, ela pode ser analisada e corrigida posteriormente, sem continuar a consumir recursos ou bloquear o processamento das mensagens válidas.
+**Documentação do SQS:** as filas padrão oferecem uma ordenação do tipo *best-effort*. Isso significa que o serviço tenta manter a ordem, mas não fornece uma garantia absoluta. Quando a ordem é obrigatória, deve ser utilizada uma **fila FIFO** com `MessageGroupId`. Nesse caso, a ordem é garantida dentro de cada grupo, embora normalmente exista uma limitação maior de desempenho.
 
+### 3. A fila padrão garante entrega pelo menos uma vez, e a mesma mensagem pode chegar duas vezes. O que isso exige do consumidor? Como vocês o tornariam idempotente?
 
-**5. No Rota Vital, qual a diferença entre o hospital chamar a emissão de guia diretamente (síncrono) e passar por uma fila (assíncrono)? O que se ganha e o que se perde?**
+O consumidor precisa ser **idempotente**. Isso significa que processar a mesma mensagem várias vezes deve produzir o mesmo resultado de processá-la apenas uma vez. Essa preocupação é importante porque, sem esse cuidado, uma mesma requisição poderia gerar duas guias iguais.
 
-Num modelo síncrono, o hospital faz uma chamada direta ao serviço de emissão de guias e permanece à espera de uma resposta. Se esse serviço estiver lento ou indisponível, a própria operação do hospital pode ficar bloqueada ou falhar.
-No modelo assíncrono, o hospital apenas envia o pedido para uma fila. Depois de a mensagem ser aceite, pode continuar o seu trabalho sem esperar que a guia seja criada. O serviço responsável pelas guias processa os pedidos posteriormente, de acordo com a sua capacidade.
-Principais vantagens:
-Os sistemas ficam desacoplados, portanto uma falha num deles não interrompe necessariamente o outro.
-A fila consegue absorver picos de pedidos, evitando que o serviço de emissão fique sobrecarregado.
-É possível aumentar a capacidade adicionando mais consumidores.
-Mensagens que falharam podem ser processadas novamente.
-O hospital não precisa de permanecer ligado ao serviço de emissão durante todo o processamento.
-Principais desvantagens:
-A guia não fica disponível imediatamente; o hospital recebe apenas a confirmação de que o pedido foi aceite.
-É necessário criar outra forma de consultar ou comunicar o resultado, como uma consulta posterior, uma notificação ou um novo evento.
-Numa fila padrão, a ordem das mensagens não é garantida.
-A mesma mensagem pode ser entregue mais de uma vez, o que exige um consumidor idempotente.
-O acompanhamento e a depuração tornam-se mais complexos, pois é necessário monitorizar a fila, a DLQ e o estado final de cada pedido.
+Para evitar isso:
+
+1. O `requisicaoId` seria usado como identificador único.
+2. Antes de criar uma nova guia, o sistema verificaria em um banco de dados, DynamoDB ou Redis se já existe uma guia associada àquele identificador (por exemplo, `G-<requisicaoId>`).
+3. Se a guia já existir, o consumidor consideraria a mensagem concluída e simplesmente a removeria da fila.
+
+Uma solução ainda mais segura seria criar uma **restrição de unicidade** no banco de dados. Assim, mesmo que dois consumidores tentassem processar a mesma mensagem ao mesmo tempo, apenas um conseguiria inserir o registro correspondente.
+
+### 4. Expliquem o visibility timeout com o que viram na mensagem inválida. Para que serve uma DLQ?
+
+**Visibility timeout:** quando um consumidor recebe uma mensagem, ela não é imediatamente removida da fila. Em vez disso, fica temporariamente invisível para os demais consumidores durante o período definido pelo *visibility timeout*; no teste, esse período era de **15 segundos**. Se o processamento terminar corretamente, o consumidor apaga a mensagem. Caso contrário, quando os 15 segundos terminam, ela volta a ficar visível e pode ser recebida novamente.
+
+A mensagem inválida demonstrou esse comportamento: como causava um erro e nunca era apagada, reaparecia a cada 15 segundos. O valor de `ApproximateReceiveCount` aumentava a cada tentativa (1, 2, 3, 4…) e a mensagem chegou a alternar entre os dois processos (PIDs 4319 e 4318).
+
+**DLQ:** uma DLQ, ou fila de mensagens mortas, impede que uma mensagem problemática seja processada indefinidamente. Depois de atingir o número máximo de tentativas definido em `maxReceiveCount`, a mensagem é transferida para a DLQ. Assim, ela pode ser analisada e corrigida posteriormente, sem continuar a consumir recursos ou atrapalhar o processamento das mensagens válidas.
+
+### 5. No Rota Vital, qual a diferença entre o hospital chamar a emissão de guia diretamente (síncrono) e passar por uma fila (assíncrono)? O que se ganha e o que se perde?
+
+**Síncrono:** o hospital faz uma chamada direta ao serviço de emissão de guias e permanece esperando uma resposta. Se esse serviço estiver lento ou indisponível, a própria operação do hospital pode ficar bloqueada ou falhar.
+
+**Assíncrono:** o hospital apenas envia o pedido para uma fila. Depois que a mensagem é aceita, ele pode continuar o seu trabalho sem esperar que a guia seja criada. O serviço responsável pelas guias processa os pedidos depois, de acordo com a sua capacidade.
+
+| ✅ O que se ganha | ⚠️ O que se perde |
+|---|---|
+| Os sistemas ficam desacoplados: uma falha em um deles não interrompe necessariamente o outro. | A guia não fica disponível imediatamente; o hospital recebe apenas a confirmação de que o pedido foi aceito. |
+| A fila absorve picos de pedidos, evitando que o serviço de emissão fique sobrecarregado. | É necessário criar outra forma de consultar ou comunicar o resultado (consulta posterior, notificação ou novo evento). |
+| É possível aumentar a capacidade adicionando mais consumidores. | Em uma fila padrão, a ordem das mensagens não é garantida. |
+| Mensagens que falharam podem ser processadas novamente. | A mesma mensagem pode ser entregue mais de uma vez, o que exige um consumidor idempotente. |
+| O hospital não precisa ficar conectado ao serviço de emissão durante todo o processamento. | O acompanhamento e a depuração ficam mais complexos: é preciso monitorar a fila, a DLQ e o estado final de cada pedido. |
 
 ---
 
@@ -209,9 +225,14 @@ Vídeo: https://youtu.be/3goLfIz65rg · comandos usados, na ordem: [PDF do passo
 
 ## Uso de IA
 
+Declaração conforme a PO-CESAR-021 (uso permitido com declaração).
+
 - **Ferramenta:** Claude (Anthropic).
-- **Finalidade:** apoio na organização do repositório (separar a configuração em `config.py`, scripts de criação da fila e da DLQ), acréscimo de horário/PID nos logs do consumidor, redação inicial do README e rascunho das respostas, que depois reescrevi com minhas palavras.
-- **Como validei:** rodei todos os passos no meu computador com o ElasticMQ em Docker; conferi que as 20 guias foram geradas, que os dois consumidores dividiram as mensagens, que a inválida voltou a cada 15 s com `ApproximateReceiveCount` aumentando e que foi para a DLQ na 3ª tentativa; comparei as respostas com a documentação da AWS (visibility timeout, filas padrão, DLQ). Os prints estão em `evidencias/`.
+- **Finalidade:**
+  - **Construção das ferramentas de código** para rodar a fila no ElasticMQ: produtor, consumidor, `config.py`, scripts de criação da fila e da DLQ (`scripts/`), o script `demo.sh` que gera as evidências e a configuração do GitHub Codespaces (`.devcontainer/`).
+  - **Orientação sobre como fazer a tarefa:** passo a passo para executar no Codespaces, montar os terminais e gravar o vídeo, além de ajuda na organização do README, das evidências e do PDF com os comandos usados.
+  - As respostas às cinco perguntas foram escritas por mim; a IA ajudou apenas a organizar a formatação no README.
+- **Como validei:** executei tudo no GitHub Codespaces com o ElasticMQ em Docker e conferi que as 20 guias foram geradas, que os dois consumidores dividiram as mensagens, que a mensagem inválida voltou a cada 15 s com `ApproximateReceiveCount` aumentando e que ela foi para a DLQ na 3ª tentativa. Comparei as respostas com a documentação da AWS (visibility timeout, filas padrão e DLQ). Os prints e as saídas estão em [`evidencias/`](evidencias/) e a execução está no [vídeo](https://youtu.be/3goLfIz65rg).
 
 ## Referências
 
