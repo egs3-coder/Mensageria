@@ -12,16 +12,16 @@
 
 ## Prints de tela
 
-Prints da execução com o ElasticMQ local. Nomes sugeridos:
-
 | Arquivo | O que mostra |
 |---|---|
-| `01-elasticmq-no-ar.png` | terminal com `docker run ... elasticmq-native` rodando |
-| `02-fila-criada.png` | saída de `./scripts/criar_fila.sh` com `VisibilityTimeout: 15` |
-| `03-produtor.png` | `python produtor.py` → "21 mensagens enviadas" |
-| `04-um-consumidor.png` | 20 guias geradas + inválida voltando a cada 15 s (ReceiveCount 1, 2, 3…) |
-| `05-dois-consumidores.png` | dois terminais lado a lado, PIDs diferentes, guias divididas |
-| `06-dlq.png` | (opcional) 3 falhas e `./scripts/ver_dlq.sh` mostrando a mensagem na DLQ |
-| `07-painel-elasticmq.png` | (opcional) painel http://localhost:9325 |
+| `01-elasticmq-no-ar-e-fila-criada.png` | imagem baixada, container `elasticmq` rodando, fila `guias` com `VisibilityTimeout: 15` |
+| `02-fila-com-dlq-e-produtor.png` | `guias-dlq` e `guias-com-dlq` com `RedrivePolicy` (`maxReceiveCount: 3`) |
+| `03-produtor-e-consumidor.png` | 21 mensagens enviadas e o consumidor gerando as guias |
+| `04-um-consumidor-reentrega.png` | 20 guias + inválida voltando a cada 15 s (ReceiveCount 1 → 4) |
+| `05-dois-consumidores.png` | PIDs 4318 e 4319 dividindo as guias (13 × 7) |
+| `06-dlq.png` | 3 falhas e a mensagem na `guias-dlq` |
+| `07-evidencias-no-github.png` | fim do demo e evidências enviadas ao GitHub |
 
-Vídeo: _colar aqui o link_
+## Vídeo
+
+_colar aqui o link_

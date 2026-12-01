@@ -120,37 +120,34 @@ O mesmo código funciona no SQS trocando só o endereço: `SQS_ENDPOINT=aws AWS_
 
 ## Resultados observados
 
-> Saídas resumidas; os prints completos estão em [`evidencias/`](evidencias/).
+Execução real no **ElasticMQ em Docker** (GitHub Codespaces), em 01/12/2026, com `./scripts/demo.sh`. Saídas completas em texto e prints em [`evidencias/`](evidencias/).
 
-**Um consumidor** — a inválida volta a cada 15 s:
+**Fila no ar** — container `softwaremill/elasticmq-native` rodando nas portas 9324/9325 e fila `guias` criada com `"VisibilityTimeout": "15"` ([print](evidencias/01-elasticmq-no-ar-e-fila-criada.png)).
+
+**Um consumidor** — 21 mensagens enviadas, as 20 guias geradas às 14:36:04 e a inválida voltando **a cada 15 s** ([print](evidencias/04-um-consumidor-reentrega.png)):
 
 ```
-[09:24:13] PID 660 | guia G-R-020 | H-Recife
-[09:24:13] PID 660 | falhou; volta para a fila: mensagem sem requisicaoId | ApproximateReceiveCount=1
-[09:24:28] PID 660 | falhou; volta para a fila: mensagem sem requisicaoId | ApproximateReceiveCount=2
-[09:24:43] PID 660 | falhou; volta para a fila: mensagem sem requisicaoId | ApproximateReceiveCount=3
-[09:24:58] PID 660 | falhou; volta para a fila: mensagem sem requisicaoId | ApproximateReceiveCount=4
+[14:36:04] PID 3868 | guia G-R-020 | H-Recife
+[14:36:04] PID 3868 | falhou; volta para a fila: mensagem sem requisicaoId | ApproximateReceiveCount=1
+[14:36:19] PID 3868 | falhou; volta para a fila: mensagem sem requisicaoId | ApproximateReceiveCount=2
+[14:36:34] PID 3868 | falhou; volta para a fila: mensagem sem requisicaoId | ApproximateReceiveCount=3
+[14:36:49] PID 3868 | falhou; volta para a fila: mensagem sem requisicaoId | ApproximateReceiveCount=4
 ```
 
-**Dois consumidores** — divisão 10 × 10, sem repetição e fora de ordem:
+**Dois consumidores** — as 20 guias se dividiram 13 × 7, cada uma gerada uma única vez, fora de ordem ([print](evidencias/05-dois-consumidores.png)):
 
 | Consumidor | Guias geradas |
 |---|---|
-| PID 733 | R-001, 003, 006, 009, 010, 011, 013, 015, 016, 020 |
-| PID 734 | R-002, 004, 005, 007, 008, 012, 014, 017, 018, 019 |
+| PID 4318 (13) | R-002, 004, 005, 007, 008, 009, 010, 013, 014, 015, 017, 019 e **R-001 (às 14:37:12)** |
+| PID 4319 (7) | R-003, 006, 011, 012, 016, 018, 020 |
 
-A mensagem inválida foi recebida primeiro pelo PID 734 (`ApproximateReceiveCount=1`) e, 15 s depois, **pelo outro consumidor**, o PID 733 (`ApproximateReceiveCount=2`). Ou seja, a reentrega não "pertence" ao consumidor que falhou: qualquer um pode pegar.
+Observações:
 
-**DLQ** — depois da 3ª falha a mensagem não voltou mais e apareceu na `guias-dlq`:
+- A divisão não foi meio a meio: cada `receive_message` pega até 10 mensagens, então quem pede primeiro leva um lote maior.
+- A **mensagem inválida alternou entre os consumidores**: `ReceiveCount=1` no PID 4319 (14:36:57), `=2` no PID 4318 (14:37:12) e `=3` de novo no PID 4319 (14:37:27). A reentrega não fica presa ao consumidor que falhou.
+- A **R-001 chegou 15 s atrasada**. A explicação mais provável: o consumidor do cenário anterior foi encerrado no meio de uma espera (long polling) e o ElasticMQ entregou a R-001 a ele. Como ninguém apagou a mensagem, ela ficou invisível pelo visibility timeout e depois foi reentregue ao PID 4318. Nenhuma guia se perdeu: é justamente o "apagar só depois de processar" funcionando.
 
-```
-[09:25:37] PID 812 | falhou; ... | ApproximateReceiveCount=1
-[09:25:52] PID 812 | falhou; ... | ApproximateReceiveCount=2
-[09:26:07] PID 812 | falhou; ... | ApproximateReceiveCount=3
-$ ./scripts/ver_dlq.sh  ->  ApproximateNumberOfMessages: 1, Body: {"hospital": "H-Recife"}
-```
-
-> ⚠️ Os PIDs e horários acima são de uma execução de teste. Substituir pelos da sua execução com o ElasticMQ.
+**DLQ (opcional)** — na fila `guias-com-dlq` (`maxReceiveCount=3`) a inválida falhou 3 vezes (14:37:32, 14:37:47, 14:38:02) e depois não voltou mais; `./scripts/ver_dlq.sh` mostrou `ApproximateNumberOfMessages: "1"` na `guias-dlq` com o corpo `{"hospital": "H-Recife"}` ([print](evidencias/06-dlq.png)).
 
 ---
 
@@ -164,7 +161,7 @@ Apagar é a forma de o consumidor dizer à fila "terminei, pode esquecer". Se el
 
 **2. Com dois consumidores, como as mensagens se dividiram? A ordem foi mantida? O que a documentação do SQS diz sobre ordem nas filas padrão?**
 
-Dividiram-se mais ou menos meio a meio (10 para cada no nosso teste), e nenhuma guia foi gerada pelos dois. Mas a ordem não foi mantida: um consumidor pegou R-001, R-003, R-006…, o outro R-002, R-004, R-005…, e no geral as guias saíram intercaladas. A documentação do SQS diz que a fila padrão faz *best-effort ordering*: normalmente tenta entregar na ordem de envio, mas não garante. Quando a ordem importa é preciso usar uma fila FIFO (com `MessageGroupId`), que garante a ordem dentro de cada grupo, com vazão menor.
+Dividiram-se 13 para um consumidor e 7 para o outro, e nenhuma guia foi gerada pelos dois. A divisão não é exatamente igual porque cada consumidor pega um lote de até 10 mensagens por vez. A ordem não foi mantida: o PID 4318 pegou R-002, R-004, R-005…, o PID 4319 pegou R-003, R-006, R-011…, e a R-001, que foi a primeira enviada, foi uma das últimas a virar guia. A documentação do SQS diz que a fila padrão faz *best-effort ordering*: normalmente tenta entregar na ordem de envio, mas não garante. Quando a ordem importa é preciso usar uma fila FIFO (com `MessageGroupId`), que garante a ordem dentro de cada grupo, com vazão menor.
 
 **3. A fila padrão garante entrega pelo menos uma vez, e a mesma mensagem pode chegar duas vezes. O que isso exige do consumidor? Como vocês o tornariam idempotente?**
 
@@ -172,7 +169,7 @@ Exige que processar a mesma mensagem duas vezes tenha o mesmo efeito que process
 
 **4. Expliquem o visibility timeout com o que viram na mensagem inválida. Para que serve uma DLQ?**
 
-Quando um consumidor recebe uma mensagem, ela não sai da fila: fica invisível para os outros consumidores por 15 s (o visibility timeout). Se nesse tempo ela for apagada, acabou. Se não, ela volta a ficar visível e é entregue de novo. Com a mensagem inválida vimos exatamente isso: ela falhava, não era apagada e reaparecia a cada 15 s, com `ApproximateReceiveCount` subindo (1, 2, 3, 4…), às vezes em outro consumidor. Sem tratamento ela ficaria voltando para sempre, gastando processamento. A DLQ (fila de mensagens mortas) resolve isso: depois de `maxReceiveCount` tentativas (3 no nosso teste) a fila move a mensagem para a DLQ, onde ela fica guardada para alguém analisar o erro, corrigir e reprocessar, sem atrapalhar as mensagens boas.
+Quando um consumidor recebe uma mensagem, ela não sai da fila: fica invisível para os outros consumidores por 15 s (o visibility timeout). Se nesse tempo ela for apagada, acabou. Se não, ela volta a ficar visível e é entregue de novo. Com a mensagem inválida vimos exatamente isso: ela falhava, não era apagada e reaparecia a cada 15 s, com `ApproximateReceiveCount` subindo (1, 2, 3, 4…), alternando entre os dois consumidores (PID 4319 → 4318 → 4319). Sem tratamento ela ficaria voltando para sempre, gastando processamento. A DLQ (fila de mensagens mortas) resolve isso: depois de `maxReceiveCount` tentativas (3 no nosso teste) a fila move a mensagem para a DLQ, onde ela fica guardada para alguém analisar o erro, corrigir e reprocessar, sem atrapalhar as mensagens boas.
 
 **5. No Rota Vital, qual a diferença entre o hospital chamar a emissão de guia diretamente (síncrono) e passar por uma fila (assíncrono)? O que se ganha e o que se perde?**
 
