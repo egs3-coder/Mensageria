@@ -1,0 +1,22 @@
+enviado R-001
+enviado R-002
+enviado R-003
+enviado R-004
+enviado R-005
+enviado R-006
+enviado R-007
+enviado R-008
+enviado R-009
+enviado R-010
+enviado R-011
+enviado R-012
+enviado R-013
+enviado R-014
+enviado R-015
+enviado R-016
+enviado R-017
+enviado R-018
+enviado R-019
+enviado R-020
+enviado INVALIDO (sem requisicaoId)
+21 mensagens enviadas para a fila 'guias'

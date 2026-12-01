@@ -1,0 +1,27 @@
+--- consumidor A: 13 guias ---
+[14:36:55] consumidor PID 4318 ouvindo a fila 'guias'
+[14:36:57] PID 4318 | guia G-R-002 | H-Recife
+[14:36:57] PID 4318 | guia G-R-004 | H-Recife
+[14:36:57] PID 4318 | guia G-R-005 | H-Recife
+[14:36:57] PID 4318 | guia G-R-007 | H-Recife
+[14:36:57] PID 4318 | guia G-R-008 | H-Recife
+[14:36:57] PID 4318 | guia G-R-009 | H-Recife
+[14:36:57] PID 4318 | guia G-R-010 | H-Recife
+[14:36:57] PID 4318 | guia G-R-013 | H-Recife
+[14:36:57] PID 4318 | guia G-R-014 | H-Recife
+[14:36:57] PID 4318 | guia G-R-015 | H-Recife
+[14:36:57] PID 4318 | guia G-R-017 | H-Recife
+[14:36:57] PID 4318 | guia G-R-019 | H-Recife
+[14:37:12] PID 4318 | guia G-R-001 | H-Recife
+[14:37:12] PID 4318 | falhou; volta para a fila: mensagem sem requisicaoId | ApproximateReceiveCount=2
+--- consumidor B: 7 guias ---
+[14:36:55] consumidor PID 4319 ouvindo a fila 'guias'
+[14:36:57] PID 4319 | guia G-R-003 | H-Recife
+[14:36:57] PID 4319 | guia G-R-006 | H-Recife
+[14:36:57] PID 4319 | guia G-R-011 | H-Recife
+[14:36:57] PID 4319 | guia G-R-012 | H-Recife
+[14:36:57] PID 4319 | guia G-R-016 | H-Recife
+[14:36:57] PID 4319 | guia G-R-018 | H-Recife
+[14:36:57] PID 4319 | guia G-R-020 | H-Recife
+[14:36:57] PID 4319 | falhou; volta para a fila: mensagem sem requisicaoId | ApproximateReceiveCount=1
+[14:37:27] PID 4319 | falhou; volta para a fila: mensagem sem requisicaoId | ApproximateReceiveCount=3

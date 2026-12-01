@@ -1,0 +1,10 @@
+[14:36:55] consumidor PID 4319 ouvindo a fila 'guias'
+[14:36:57] PID 4319 | guia G-R-003 | H-Recife
+[14:36:57] PID 4319 | guia G-R-006 | H-Recife
+[14:36:57] PID 4319 | guia G-R-011 | H-Recife
+[14:36:57] PID 4319 | guia G-R-012 | H-Recife
+[14:36:57] PID 4319 | guia G-R-016 | H-Recife
+[14:36:57] PID 4319 | guia G-R-018 | H-Recife
+[14:36:57] PID 4319 | guia G-R-020 | H-Recife
+[14:36:57] PID 4319 | falhou; volta para a fila: mensagem sem requisicaoId | ApproximateReceiveCount=1
+[14:37:27] PID 4319 | falhou; volta para a fila: mensagem sem requisicaoId | ApproximateReceiveCount=3

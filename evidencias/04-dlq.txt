@@ -1,0 +1,24 @@
+[14:37:30] consumidor PID 4620 ouvindo a fila 'guias-com-dlq'
+[14:37:32] PID 4620 | falhou; volta para a fila: mensagem sem requisicaoId | ApproximateReceiveCount=1
+[14:37:47] PID 4620 | falhou; volta para a fila: mensagem sem requisicaoId | ApproximateReceiveCount=2
+[14:38:02] PID 4620 | falhou; volta para a fila: mensagem sem requisicaoId | ApproximateReceiveCount=3
+
+$ ./scripts/ver_dlq.sh
+{
+    "Attributes": {
+        "ApproximateNumberOfMessages": "1"
+    }
+}
+{
+    "Messages": [
+        {
+            "MessageId": "a3749c77-e446-4944-8707-62f7176ca859",
+            "ReceiptHandle": "a3749c77-e446-4944-8707-62f7176ca859#1c66734f-4af4-4287-acd5-84ed5d9fec9b",
+            "MD5OfBody": "d2ed8f80bc4357ba5765b4dd10db25eb",
+            "Body": "{\"hospital\": \"H-Recife\"}",
+            "Attributes": {
+                "ApproximateReceiveCount": "4"
+            }
+        }
+    ]
+}
