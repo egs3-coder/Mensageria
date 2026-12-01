@@ -46,7 +46,7 @@ Uma fila compatível com o Amazon SQS, **um produtor** que publica pedidos de gu
 
 No Windows, usar Git Bash ou WSL para os scripts `.sh`.
 
-**Sem instalar nada: GitHub Codespaces.** No repositório, botão **Code → Codespaces → Create codespace on main**. A configuração em `.devcontainer/` já traz Docker, AWS CLI e boto3. Depois é só rodar os comandos abaixo no terminal do Codespace (o painel do ElasticMQ abre pela aba **Ports**, porta 9325).
+**Sem instalar nada: GitHub Codespaces.** No repositório, botão **Code → Codespaces → Create codespace on main**. A configuração em `.devcontainer/` já traz Docker, AWS CLI e boto3. Depois é só rodar os comandos abaixo no terminal do Codespace.
 
 ## Como rodar
 
@@ -68,7 +68,7 @@ docker run --rm -p 9324:9324 -p 9325:9325 softwaremill/elasticmq-native
 # ou: docker compose up
 ```
 
-O painel web do ElasticMQ fica em http://localhost:9325 (mostra as filas e as contagens).
+Opcional: o painel web do ElasticMQ fica em http://localhost:9325. No Codespaces o encaminhamento dessa porta retornou erro 502, então o estado da fila foi conferido pelo terminal com `./scripts/estado_fila.sh`.
 
 ### 2. Criar a fila com visibility timeout de 15 s (terminal 2)
 
