@@ -17,6 +17,21 @@ Uma fila compatível com o Amazon SQS, **um produtor** que publica pedidos de gu
 | 📄 Passo a passo dos comandos usados no Codespaces (PDF) | [docs/passo-a-passo-codespaces.pdf](docs/passo-a-passo-codespaces.pdf) |
 | 🖼️ Evidências (prints e saídas) | [evidencias/](evidencias/) |
 
+### Checklist da entrega
+
+| Requisito | Situação | Onde está |
+|---|---|---|
+| Fila compatível com SQS no ar, com visibility timeout | ✅ Feito | ElasticMQ em Docker, fila `guias` com `VisibilityTimeout=15` — [print](evidencias/01-elasticmq-no-ar-e-fila-criada.png) |
+| Produtor publicando as mensagens, incluindo a inválida | ✅ Feito | [`produtor.py`](produtor.py) — 20 válidas + 1 inválida |
+| Consumidor que processa e só então apaga | ✅ Feito | [`consumidor.py`](consumidor.py) — `delete_message` após `processar()` |
+| Dois consumidores dividindo o trabalho | ✅ Feito | PIDs 4318 e 4319, 13 × 7 guias — [print](evidencias/05-dois-consumidores.png) |
+| Mensagem inválida voltando após o visibility timeout | ✅ Feito | a cada 15 s, `ApproximateReceiveCount` subindo — [print](evidencias/04-um-consumidor-reentrega.png) |
+| DLQ após 3 tentativas (opcional) | ✅ Feito | `guias-dlq` com `maxReceiveCount=3` — [print](evidencias/06-dlq.png) |
+| README com como rodar, caminho escolhido e respostas | ✅ Feito | este arquivo |
+| Pasta `evidencias/` com prints e saídas | ✅ Feito | [evidencias/](evidencias/) |
+| Vídeo de até 3 minutos | ✅ Feito | [1min48s](https://youtu.be/3goLfIz65rg) |
+| Seção "Uso de IA" | ✅ Feito | [Uso de IA](#uso-de-ia) |
+
 ---
 
 ## Estrutura
@@ -40,13 +55,9 @@ Uma fila compatível com o Amazon SQS, **um produtor** que publica pedidos de gu
 
 ## Pré-requisitos
 
-- Docker Desktop (ou outro runtime compatível)
-- AWS CLI v2
-- Python 3.12 e boto3: `pip install -r requirements.txt`
+**Ambiente usado: GitHub Codespaces.** No repositório, botão **Code → Codespaces → Create codespace on main**. A configuração em `.devcontainer/` já traz Docker, Python, boto3 e AWS CLI.
 
-No Windows, usar Git Bash ou WSL para os scripts `.sh`.
-
-**Sem instalar nada: GitHub Codespaces.** No repositório, botão **Code → Codespaces → Create codespace on main**. A configuração em `.devcontainer/` já traz Docker, AWS CLI e boto3. Depois é só rodar os comandos abaixo no terminal do Codespace.
+Para rodar no próprio computador: Docker Desktop, AWS CLI v2 e Python 3.12 com `pip install -r requirements.txt` (no Windows, usar Git Bash ou WSL para os scripts `.sh`).
 
 ## Como rodar
 
@@ -59,7 +70,7 @@ pip install -r requirements.txt
 ./scripts/demo.sh
 ```
 
-O script sobe o ElasticMQ, cria as filas, roda os três cenários (um consumidor, dois consumidores e DLQ) e grava todas as saídas em `evidencias/` (~3 min). Os passos abaixo fazem o mesmo à mão, em terminais separados, que é o melhor jeito de gravar o vídeo.
+O script sobe o ElasticMQ, cria as filas, roda os três cenários (um consumidor, dois consumidores e DLQ) e grava todas as saídas em `evidencias/` (~3 min). Os passos abaixo fazem o mesmo à mão, em terminais separados.
 
 ### 1. Subir o ElasticMQ (terminal 1, deixar rodando)
 
@@ -87,10 +98,8 @@ aws sqs create-queue --queue-name guias --attributes VisibilityTimeout=15 \
 ### 3. Cenário 1 — um consumidor
 
 ```bash
-# terminal 2
-python consumidor.py
-# terminal 3
-python produtor.py
+python consumidor.py   # em um terminal
+python produtor.py     # em outro terminal
 ```
 
 Esperado: as 20 guias (`G-R-001` … `G-R-020`) aparecem e a mensagem inválida (sem `requisicaoId`) volta **a cada 15 s**, com `ApproximateReceiveCount` subindo 1, 2, 3, 4…
@@ -111,17 +120,13 @@ Abrir **dois terminais** com `python consumidor.py` (cada um mostra o seu PID) e
 
 ```bash
 ./scripts/criar_fila_com_dlq.sh
-FILA=guias-com-dlq python consumidor.py      # terminal 2
-FILA=guias-com-dlq python produtor.py        # terminal 3
+FILA=guias-com-dlq python consumidor.py      # em um terminal
+FILA=guias-com-dlq python produtor.py        # em outro terminal
 # após ~45 s (3 tentativas), conferir a DLQ:
 ./scripts/ver_dlq.sh
 ```
 
 A fila `guias-com-dlq` tem `RedrivePolicy` com `maxReceiveCount=3`: na terceira falha a mensagem inválida deixa de voltar para o consumidor e vai para `guias-dlq`.
-
-### Usar o Amazon SQS real (Caminho B)
-
-O mesmo código funciona no SQS trocando só o endereço: `SQS_ENDPOINT=aws AWS_REGION=<região> python consumidor.py`. As credenciais vêm do `aws configure`; nenhuma chave fica no código.
 
 ---
 
@@ -214,15 +219,15 @@ A mensagem inválida demonstrou esse comportamento: como causava um erro e nunca
 
 ## O que o vídeo mostra
 
-Vídeo: https://youtu.be/3goLfIz65rg · comandos usados, na ordem: [PDF do passo a passo](docs/passo-a-passo-codespaces.pdf).
+**Vídeo (1min48s, narrado):** https://youtu.be/3goLfIz65rg · comandos usados, na ordem: [PDF do passo a passo](docs/passo-a-passo-codespaces.pdf).
 
-Gravação de tela no GitHub Codespaces, com quatro terminais lado a lado:
+Gravação de tela no GitHub Codespaces:
 
-1. **Fila no ar:** ElasticMQ rodando em Docker (`docker run ... softwaremill/elasticmq-native`) e a fila `guias` criada com `./scripts/criar_fila.sh`, mostrando `"VisibilityTimeout": "15"`.
-2. **Dois consumidores dividindo o trabalho:** dois terminais com `python consumidor.py` (PIDs diferentes) e `python produtor.py` publicando as 21 mensagens; as guias se dividem entre os dois PIDs, fora de ordem.
-3. **Reentrega após o visibility timeout:** a mensagem inválida falha, não é apagada e volta a cada ~15 s, às vezes no outro consumidor, com `ApproximateReceiveCount` aumentando.
-
-A DLQ (item opcional) não aparece no vídeo; a evidência dela está em [`evidencias/06-dlq.png`](evidencias/06-dlq.png) e [`evidencias/04-dlq.txt`](evidencias/04-dlq.txt).
+1. **Fila no ar:** saída do `./scripts/demo.sh` com a imagem `softwaremill/elasticmq-native` baixada, o contêiner `elasticmq` rodando nas portas 9324/9325 e a fila `guias` criada (`QueueUrl .../000000000000/guias`, `VisibilityTimeout: 15`).
+2. **Produtor:** as 21 mensagens enviadas (R-001 a R-020 e a inválida sem `requisicaoId`).
+3. **Um consumidor e reentrega:** o PID 3868 gera as 20 guias e a mensagem inválida volta às 14:36:04, :19, :34 e :49, com `ApproximateReceiveCount` de 1 a 4.
+4. **Dois consumidores dividindo o trabalho:** resumo do cenário 2 (PID 4318 com 13 guias e PID 4319 com 7) e dois terminais rodando `python consumidor.py` ao vivo (PIDs 14261 e 13679), com a mensagem inválida **alternando entre os dois** a cada 15 s e o `ApproximateReceiveCount` subindo (5, 6, 7, 8… até 22).
+5. **DLQ (opcional):** o PID 4620 falha 3 vezes na fila `guias-com-dlq` e `./scripts/ver_dlq.sh` mostra `ApproximateNumberOfMessages: "1"` na `guias-dlq`.
 
 ---
 
