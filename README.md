@@ -9,7 +9,13 @@ Uma fila compatível com o Amazon SQS, **um produtor** que publica pedidos de gu
 3. a fila padrão entrega **pelo menos uma vez**;
 4. uma falha faz a mensagem **voltar depois do visibility timeout** (e, no opcional, ir para a DLQ).
 
-**Caminho escolhido: Caminho A — ElasticMQ local em Docker** (sem conta AWS e sem cartão).
+**Caminho escolhido: Caminho A — ElasticMQ local em Docker** (sem conta AWS e sem cartão), executado no **GitHub Codespaces**.
+
+| Entrega | Link |
+|---|---|
+| 🎥 Vídeo (até 3 min) | https://youtu.be/3goLfIz65rg |
+| 📄 Passo a passo dos comandos usados no Codespaces (PDF) | [docs/passo-a-passo-codespaces.pdf](docs/passo-a-passo-codespaces.pdf) |
+| 🖼️ Evidências (prints e saídas) | [evidencias/](evidencias/) |
 
 ---
 
@@ -28,6 +34,7 @@ Uma fila compatível com o Amazon SQS, **um produtor** que publica pedidos de gu
 │   ├── estado_fila.sh         # mensagens visíveis / em voo
 │   ├── ver_dlq.sh             # mostra o que caiu na DLQ
 │   └── demo.sh                # roda tudo e grava as saídas em evidencias/
+├── docs/passo-a-passo-codespaces.pdf  # comandos usados no Codespaces e no vídeo
 └── evidencias/                # prints dos comandos e das saídas
 ```
 
@@ -181,6 +188,8 @@ No síncrono o hospital chama o serviço de guias e fica esperando a resposta: s
 ---
 
 ## Roteiro do vídeo (até 3 min)
+
+Vídeo: https://youtu.be/3goLfIz65rg · comandos usados, na ordem: [PDF do passo a passo](docs/passo-a-passo-codespaces.pdf).
 
 1. **0:00–0:30** — terminal 1 com `docker run ... elasticmq-native` rodando; terminal 2 com `./scripts/criar_fila.sh` mostrando `VisibilityTimeout: 15`.
 2. **0:30–1:15** — dois terminais com `python consumidor.py` (mostrar os PIDs); rodar `python produtor.py`; mostrar as guias divididas entre os dois PIDs e fora de ordem.

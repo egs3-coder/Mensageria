@@ -24,4 +24,6 @@
 
 ## Vídeo
 
-_colar aqui o link_
+https://youtu.be/3goLfIz65rg
+
+Comandos usados na gravação, na ordem: [../docs/passo-a-passo-codespaces.pdf](../docs/passo-a-passo-codespaces.pdf)
